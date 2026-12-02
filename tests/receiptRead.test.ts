@@ -1,3 +1,4 @@
+import { normalizeDate } from "../worker/lib/receiptCheck";
 import { describe, expect, it } from "vitest";
 import { makeReadReceipt, parseReading } from "../worker/lib/receiptRead";
 
@@ -74,5 +75,32 @@ describe("makeReadReceipt", () => {
     const r = await makeReadReceipt(ai, "m")(png, "image/png");
     expect(r?.amountSen).toBe(1000);
     expect(calls).toHaveLength(3);
+  });
+  it("retries even when the licence accept itself comes back as an error", async () => {
+    let agreed = false;
+    const ai = {
+      run: async (_m: string, input: Record<string, unknown>) => {
+        if (input.prompt === "agree") {
+          agreed = true;
+          throw new Error("5016: Thank you for agreeing to this model's terms. You may now use the model.");
+        }
+        if (!agreed) throw new Error("5016: Prior to using this model, you must submit the prompt 'agree'");
+        return { response: '{"amount":"50.00"}' };
+      },
+    };
+    expect((await makeReadReceipt(ai, "m")(png, "image/png"))?.amountSen).toBe(5000);
+  });
+  it("asks for the date exactly as printed, so day-first dates are not swapped by the model", async () => {
+    let prompt = "";
+    const ai = {
+      run: async (_m: string, input: { messages: { content: { type: string; text?: string }[] }[] }) => {
+        prompt = input.messages[0].content.find((c) => c.type === "text")?.text ?? "";
+        return { response: '{"date_time":"01/12/2026 10:15"}' };
+      },
+    };
+    const r = await makeReadReceipt(ai as never, "m")(png, "image/png");
+    expect(prompt).toMatch(/exactly as printed/i);
+    expect(prompt).not.toMatch(/ISO/);
+    expect(normalizeDate(r!.paidAt)).toBe("2026-12-01");
   });
 });

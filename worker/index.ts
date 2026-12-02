@@ -1,39 +1,42 @@
 import { createApp } from "./app";
 import { createAuth, sessionGetter } from "./auth";
 import { createDb } from "./db/client";
-import type { AppDeps, Storage } from "./deps";
 import { makeReadReceipt, type AiRunner } from "./lib/receiptRead";
+import { s3Storage } from "./lib/s3Storage";
 
-type WorkerEnv = Env & { DATABASE_URL: string; BETTER_AUTH_SECRET: string };
-
-function r2Storage(bucket: R2Bucket): Storage {
-  return {
-    async put(key, body, mime) {
-      await bucket.put(key, body, { httpMetadata: { contentType: mime } });
-    },
-    async get(key) {
-      const obj = await bucket.get(key);
-      if (!obj) return null;
-      return { body: obj.body, mime: obj.httpMetadata?.contentType ?? "application/octet-stream" };
-    },
-  };
-}
-
-function buildDeps(env: WorkerEnv): AppDeps {
-  const db = createDb(env.DATABASE_URL);
-  const auth = createAuth(db, env);
-  return {
-    db,
-    getSession: sessionGetter(auth),
-    authHandler: (req) => auth.handler(req),
-    now: () => new Date(),
-    storage: r2Storage(env.RECEIPTS),
-    readReceipt: makeReadReceipt(env.AI as unknown as AiRunner, env.AI_MODEL),
-  };
-}
+type WorkerEnv = Env & {
+  BETTER_AUTH_SECRET: string;
+  AWS_ACCESS_KEY_ID: string;
+  AWS_SECRET_ACCESS_KEY: string;
+};
 
 export default {
-  fetch(request, env, ctx) {
-    return createApp(buildDeps(env as WorkerEnv)).fetch(request, env, ctx);
+  async fetch(request, env, ctx) {
+    const e = env as WorkerEnv;
+    // Health check needs no database.
+    if (new URL(request.url).pathname === "/api/health") return Response.json({ ok: true });
+
+    const { db, close } = createDb(e.HYPERDRIVE.connectionString);
+    const auth = createAuth(db, e);
+    const app = createApp({
+      db,
+      getSession: sessionGetter(auth),
+      authHandler: (req) => auth.handler(req),
+      now: () => new Date(),
+      storage: s3Storage({
+        accessKeyId: e.AWS_ACCESS_KEY_ID,
+        secretAccessKey: e.AWS_SECRET_ACCESS_KEY,
+        endpoint: e.AWS_ENDPOINT_URL_S3,
+        region: e.AWS_REGION,
+        bucket: e.S3_BUCKET,
+      }),
+      readReceipt: makeReadReceipt(e.AI as unknown as AiRunner, e.AI_MODEL),
+    });
+    try {
+      return await app.fetch(request, env, ctx);
+    } finally {
+      // Close only after the request is done (Hyperdrive keeps the real pool).
+      ctx.waitUntil(close().catch(() => {}));
+    }
   },
 } satisfies ExportedHandler<Env>;

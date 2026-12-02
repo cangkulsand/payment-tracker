@@ -4,7 +4,8 @@ Family members log in, upload bank receipts, and see what they paid and what's l
 The admin approves receipts and sets the rules for each round.
 
 Built with Vite + React + Tailwind (from TailAdmin), Hono on Cloudflare Workers,
-Neon Postgres (Drizzle), Better Auth, Cloudflare R2 (receipts) and Workers AI (reading receipts).
+Neon Postgres (Drizzle, through Cloudflare Hyperdrive), Better Auth, Neon Object Storage
+(bucket `uploads`, for receipts) and Workers AI (reading receipts).
 
 ## Try it on your computer (no accounts needed)
 
@@ -24,25 +25,40 @@ so every receipt shows "Couldn't read".
 npm test
 ```
 
+## Neon setup
+
+`neon.ts` declares the Neon services. `neon deploy` (or `neon checkout <branch>`) writes
+`DATABASE_URL`, `DATABASE_URL_UNPOOLED` and the `AWS_*` storage keys into `.env.local`.
+
+Copy `.dev.vars.example` to `.dev.vars` and fill it from `.env.local`
+(Hyperdrive's local string = `DATABASE_URL`).
+
+- Create the tables (uses the direct connection):
+  `npx tsx --env-file=.env.local node_modules/drizzle-kit/bin.cjs migrate`
+- Make your admin account:
+  `npx tsx --env-file=.env.local --env-file=.dev.vars scripts/create-admin.ts --email you@example.com --name "Your Name" --password "..."`
+- Load the past round (add `--dry-run` first to check the totals):
+  `npx tsx --env-file=.env.local scripts/import-excel.ts "Bayaran Duit Hari Keluarga.xlsx" --admin-email you@example.com`
+
+## Run with Neon and Workers AI on your computer
+
+```bash
+# bash; needs `npx wrangler login`
+export CLOUDFLARE_HYPERDRIVE_LOCAL_CONNECTION_STRING_HYPERDRIVE="<DATABASE_URL>"
+CF_REMOTE=1 npm run dev
+```
+
 ## Put it online (first time)
 
 1. `npx wrangler login`
-2. `npx wrangler r2 bucket create family-days-receipts`
-3. Create a Neon project. Copy its connection string.
-4. Create `.dev.vars` from `.dev.vars.example` with `DATABASE_URL` and a long random `BETTER_AUTH_SECRET`.
-5. Create the tables: `npx drizzle-kit migrate` (reads `DATABASE_URL`, e.g. `npx dotenv -e .dev.vars -- npx drizzle-kit migrate`, or set it in your shell).
-6. Make your admin account:
-   `npx tsx --env-file=.dev.vars scripts/create-admin.ts --email you@example.com --name "Your Name" --password "..."`
-7. Load the past round:
-   `npx tsx --env-file=.dev.vars scripts/import-excel.ts "Bayaran Duit Hari Keluarga.xlsx" --admin-email you@example.com`
-   (add `--dry-run` first to check the totals without saving)
-8. Secrets for the live site:
-   `npx wrangler secret put DATABASE_URL` and `npx wrangler secret put BETTER_AUTH_SECRET`
-9. Set `BETTER_AUTH_URL` in `wrangler.jsonc` to your site address (e.g. `https://family-days.<you>.workers.dev`).
-10. `npm run deploy`
+2. `npx wrangler hyperdrive create family-days-db --connection-string="<DATABASE_URL of the production branch>"`
+   and put the id in `wrangler.jsonc` (`hyperdrive[0].id`).
+3. Check `AWS_ENDPOINT_URL_S3` and `AWS_REGION` in `wrangler.jsonc` match the production branch.
+4. Secrets: `npx wrangler secret put BETTER_AUTH_SECRET`, `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY`
+5. Set `BETTER_AUTH_URL` in `wrangler.jsonc` to your site address (e.g. `https://family-days.<you>.workers.dev`).
+6. `npm run deploy`
 
-The first time Workers AI uses the Llama 3.2 vision model, Cloudflare may ask you to accept its licence.
-To try the AI on your computer: `CF_REMOTE=1 npm run dev` (after `wrangler login`, with `.dev.vars` filled in).
+The app accepts the Llama 3.2 vision model's licence on first use.
 
 ## Notes
 

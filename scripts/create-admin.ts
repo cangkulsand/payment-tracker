@@ -1,5 +1,5 @@
 // Create the first admin account.
-// Usage: npx tsx --env-file=.dev.vars scripts/create-admin.ts --email you@example.com --name "Your Name" --password "..."
+// Usage: npx tsx --env-file=.env.local --env-file=.dev.vars scripts/create-admin.ts --email you@example.com --name "Your Name" --password "..."
 import { parseArgs } from "node:util";
 import { createAdminUser, createAuth } from "../worker/auth";
 import { createDb } from "../worker/db/client";
@@ -17,9 +17,11 @@ if (!url || !secret) {
   console.error("Set DATABASE_URL and BETTER_AUTH_SECRET (e.g. --env-file=.dev.vars)");
   process.exit(1);
 }
-const auth = createAuth(createDb(url), {
+const { db, close } = createDb(url);
+const auth = createAuth(db, {
   BETTER_AUTH_SECRET: secret,
   BETTER_AUTH_URL: process.env.BETTER_AUTH_URL ?? "http://localhost:5173",
 });
 await createAdminUser(auth, { email: values.email, name: values.name, password: values.password });
+await close();
 console.log(`Admin created: ${values.email}`);

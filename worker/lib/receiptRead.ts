@@ -3,7 +3,7 @@ import type { ReceiptReading } from "../../shared/types";
 const PROMPT = `This is a Malaysian bank transfer receipt (or a screenshot of one).
 Reply with ONLY a JSON object, no other text, with these keys:
 "amount" (number in RM, e.g. 10.00),
-"date_time" (ISO format YYYY-MM-DD HH:mm),
+"date_time" (copy the date and time exactly as printed; do not reorder day and month),
 "reference_no" (the transaction reference / reference ID),
 "recipient_name", "recipient_account" (exactly as shown, keep any * masking), "bank" (sender's bank).
 Use null for anything you cannot see.`;
@@ -77,7 +77,8 @@ export function makeReadReceipt(ai: AiRunner, model: string) {
       } catch (e) {
         // Some Workers AI models (e.g. Llama 3.2 Vision) need their licence accepted once.
         if (!/agree/i.test(String((e as Error)?.message))) throw e;
-        await ai.run(model, { prompt: "agree" });
+        // Cloudflare answers the accept with a 5016 "Thank you for agreeing" error; that is fine.
+        await ai.run(model, { prompt: "agree" }).catch(() => {});
         out = (await ai.run(model, input)) as { response?: unknown };
       }
       const text = typeof out?.response === "string" ? out.response : JSON.stringify(out?.response ?? "");

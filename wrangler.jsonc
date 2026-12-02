@@ -8,11 +8,17 @@
     "not_found_handling": "single-page-application",
     "run_worker_first": ["/api/*"]
   },
-  "r2_buckets": [{ "binding": "RECEIPTS", "bucket_name": "family-days-receipts" }],
+  // Neon Postgres through Hyperdrive (Neon's advice for Workers). Local dev reads
+  // CLOUDFLARE_HYPERDRIVE_LOCAL_CONNECTION_STRING_HYPERDRIVE from .dev.vars / the shell.
+  "hyperdrive": [{ "binding": "HYPERDRIVE", "id": "REPLACE_WITH_HYPERDRIVE_ID" }],
   "ai": { "binding": "AI" },
   "vars": {
     "BETTER_AUTH_URL": "http://localhost:5173",
-    "AI_MODEL": "@cf/meta/llama-3.2-11b-vision-instruct"
+    "AI_MODEL": "@cf/meta/llama-3.2-11b-vision-instruct",
+    // Neon Object Storage. Secrets AWS_ACCESS_KEY_ID / AWS_SECRET_ACCESS_KEY go in .dev.vars and `wrangler secret`.
+    "S3_BUCKET": "uploads",
+    "AWS_ENDPOINT_URL_S3": "https://br-round-wildflower-big5ookp.storage.c-5.ap-southeast-1.aws.neon.tech",
+    "AWS_REGION": "ap-southeast-1"
   },
   "observability": { "enabled": true }
 }

@@ -17,7 +17,7 @@ export function createAuth(db: DB, env: AuthEnv) {
     baseURL: env.BETTER_AUTH_URL,
     basePath: "/api/auth",
     trustedOrigins: [env.BETTER_AUTH_URL],
-    // neon-http has no transactions
+    // Kept off so PGlite tests and Hyperdrive behave the same; Better Auth works without.
     database: drizzleAdapter(db, { provider: "pg", schema, transaction: false }),
     emailAndPassword: {
       enabled: true,

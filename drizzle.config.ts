@@ -4,5 +4,6 @@ export default defineConfig({
   dialect: "postgresql",
   schema: "./worker/db/schema.ts",
   out: "./drizzle",
-  dbCredentials: { url: process.env.DATABASE_URL ?? "" },
+  // Migrations need the direct (unpooled) connection.
+  dbCredentials: { url: process.env.DATABASE_URL_UNPOOLED ?? process.env.DATABASE_URL ?? "" },
 });

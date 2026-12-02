@@ -1,2 +1,5 @@
-DATABASE_URL=postgresql://user:password@host/db?sslmode=require
+# Local secrets for `npm run dev` (never commit .dev.vars). Values come from .env.local after `neon deploy`.
+CLOUDFLARE_HYPERDRIVE_LOCAL_CONNECTION_STRING_HYPERDRIVE=postgresql://user:password@host/db?sslmode=require
 BETTER_AUTH_SECRET=change-me-to-a-long-random-string
+AWS_ACCESS_KEY_ID=
+AWS_SECRET_ACCESS_KEY=
