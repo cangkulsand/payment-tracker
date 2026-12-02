@@ -1,0 +1,18 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "family-days",
+  "main": "worker/index.ts",
+  "compatibility_date": "2026-11-01",
+  "compatibility_flags": ["nodejs_compat"],
+  "assets": {
+    "not_found_handling": "single-page-application",
+    "run_worker_first": ["/api/*"]
+  },
+  "r2_buckets": [{ "binding": "RECEIPTS", "bucket_name": "family-days-receipts" }],
+  "ai": { "binding": "AI" },
+  "vars": {
+    "BETTER_AUTH_URL": "http://localhost:5173",
+    "AI_MODEL": "@cf/meta/llama-3.2-11b-vision-instruct"
+  },
+  "observability": { "enabled": true }
+}
