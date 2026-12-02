@@ -2,6 +2,10 @@ import { Route, BrowserRouter as Router, Routes } from "react-router";
 import { ScrollToTop } from "./components/common/ScrollToTop";
 import AppLayout from "./layout/AppLayout";
 import Login from "./pages/Login";
+import Account from "./pages/member/Account";
+import Dashboard from "./pages/member/Dashboard";
+import History from "./pages/member/History";
+import Pay from "./pages/member/Pay";
 import NotFound from "./pages/NotFound";
 import { RequireAuth } from "./routes/RequireAuth";
 
@@ -22,7 +26,10 @@ export default function App() {
             </RequireAuth>
           }
         >
-          <Route index element={<Placeholder title="Home" />} />
+          <Route index element={<Dashboard />} />
+          <Route path="pay" element={<Pay />} />
+          <Route path="history" element={<History />} />
+          <Route path="account" element={<Account />} />
           <Route path="admin/*" element={<RequireAuth role="admin"><Placeholder title="Admin" /></RequireAuth>} />
         </Route>
         <Route path="*" element={<NotFound />} />
