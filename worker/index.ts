@@ -2,6 +2,7 @@ import { createApp } from "./app";
 import { createAuth, sessionGetter } from "./auth";
 import { createDb } from "./db/client";
 import type { AppDeps, Storage } from "./deps";
+import { makeReadReceipt, type AiRunner } from "./lib/receiptRead";
 
 type WorkerEnv = Env & { DATABASE_URL: string; BETTER_AUTH_SECRET: string };
 
@@ -27,7 +28,7 @@ function buildDeps(env: WorkerEnv): AppDeps {
     authHandler: (req) => auth.handler(req),
     now: () => new Date(),
     storage: r2Storage(env.RECEIPTS),
-    readReceipt: async () => null,
+    readReceipt: makeReadReceipt(env.AI as unknown as AiRunner, env.AI_MODEL),
   };
 }
 
