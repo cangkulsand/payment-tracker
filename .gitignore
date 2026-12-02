@@ -6,4 +6,3 @@ dist
 .superpowers
 *.tsbuildinfo
 .env
-worker-configuration.d.ts
