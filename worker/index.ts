@@ -1,9 +1,22 @@
 import { createApp } from "./app";
 import { createAuth, sessionGetter } from "./auth";
 import { createDb } from "./db/client";
-import type { AppDeps } from "./deps";
+import type { AppDeps, Storage } from "./deps";
 
 type WorkerEnv = Env & { DATABASE_URL: string; BETTER_AUTH_SECRET: string };
+
+function r2Storage(bucket: R2Bucket): Storage {
+  return {
+    async put(key, body, mime) {
+      await bucket.put(key, body, { httpMetadata: { contentType: mime } });
+    },
+    async get(key) {
+      const obj = await bucket.get(key);
+      if (!obj) return null;
+      return { body: obj.body, mime: obj.httpMetadata?.contentType ?? "application/octet-stream" };
+    },
+  };
+}
 
 function buildDeps(env: WorkerEnv): AppDeps {
   const db = createDb(env.DATABASE_URL);
@@ -13,6 +26,8 @@ function buildDeps(env: WorkerEnv): AppDeps {
     getSession: sessionGetter(auth),
     authHandler: (req) => auth.handler(req),
     now: () => new Date(),
+    storage: r2Storage(env.RECEIPTS),
+    readReceipt: async () => null,
   };
 }
 
