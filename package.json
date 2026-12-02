@@ -14,6 +14,8 @@
     "dev:local": "concurrently -k -n api,web \"tsx scripts/dev-local.ts\" \"vite --mode offline --port 5173 --strictPort\""
   },
   "dependencies": {
+    "@neon/config": "^1.14.14",
+    "@neon/env": "^2.1.17",
     "@neondatabase/serverless": "^1.2.2",
     "apexcharts": "^7.1.0",
     "better-auth": "^1.7.29",
