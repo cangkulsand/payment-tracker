@@ -1,4 +1,6 @@
-import { Route, BrowserRouter as Router, Routes } from "react-router";
+import { lazy, Suspense } from "react";
+import { Loading } from "./components/glass/ui";
+import { Outlet, Route, BrowserRouter as Router, Routes } from "react-router";
 import { ScrollToTop } from "./components/common/ScrollToTop";
 import AppLayout from "./layout/AppLayout";
 import Login from "./pages/Login";
@@ -8,10 +10,14 @@ import History from "./pages/member/History";
 import Pay from "./pages/member/Pay";
 import NotFound from "./pages/NotFound";
 import { RequireAuth } from "./routes/RequireAuth";
-
-function Placeholder({ title }: { title: string }) {
-  return <h1 className="text-2xl font-bold">{title}</h1>;
-}
+const Users = lazy(() => import("./pages/admin/Users"));
+const AdminSettings = lazy(() => import("./pages/admin/Settings"));
+const RecordPayment = lazy(() => import("./pages/admin/RecordPayment"));
+const Queue = lazy(() => import("./pages/admin/Queue"));
+const Participants = lazy(() => import("./pages/admin/Participants"));
+const ParticipantDetail = lazy(() => import("./pages/admin/ParticipantDetail"));
+const Collections = lazy(() => import("./pages/admin/Collections"));
+const AdminHome = lazy(() => import("./pages/admin/AdminHome"));
 
 export default function App() {
   return (
@@ -30,7 +36,16 @@ export default function App() {
           <Route path="pay" element={<Pay />} />
           <Route path="history" element={<History />} />
           <Route path="account" element={<Account />} />
-          <Route path="admin/*" element={<RequireAuth role="admin"><Placeholder title="Admin" /></RequireAuth>} />
+          <Route path="admin" element={<RequireAuth role="admin"><Suspense fallback={<Loading />}><Outlet /></Suspense></RequireAuth>}>
+            <Route index element={<AdminHome />} />
+            <Route path="receipts" element={<Queue />} />
+            <Route path="members" element={<Participants />} />
+            <Route path="members/:id" element={<ParticipantDetail />} />
+            <Route path="record" element={<RecordPayment />} />
+            <Route path="rounds" element={<Collections />} />
+            <Route path="users" element={<Users />} />
+            <Route path="settings" element={<AdminSettings />} />
+          </Route>
         </Route>
         <Route path="*" element={<NotFound />} />
       </Routes>
