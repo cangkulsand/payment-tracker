@@ -23,6 +23,14 @@ const bad = (c: Context, error: string) => c.json({ error }, 400);
 
 type Patch = Partial<typeof participant.$inferInsert>;
 
+/** A member's own months (or the round's) must not run backwards. */
+function rangeOk(
+  col: { startMonth: Month; endMonth: Month },
+  p: { startMonth?: Month | null; endMonth?: Month | null },
+): boolean {
+  return (p.startMonth ?? col.startMonth) <= (p.endMonth ?? col.endMonth);
+}
+
 /** Validate participant override fields. Returns the patch or an error message. */
 function participantPatch(b: Record<string, unknown>): Patch | string {
   const out: Patch = {};
@@ -168,6 +176,7 @@ export function adminRoutes(deps: AppDeps) {
     const b = await c.req.json().catch(() => ({}));
     const patch = participantPatch({ displayName: b.displayName, ...b });
     if (typeof patch === "string") return bad(c, patch);
+    if (!rangeOk(col, { startMonth: null, endMonth: null, ...patch })) return bad(c, "Start month must be before end month");
     const userId = typeof b.userId === "string" ? b.userId : null;
     const [p] = await db
       .insert(participant)
@@ -181,8 +190,11 @@ export function adminRoutes(deps: AppDeps) {
     const b = await c.req.json().catch(() => ({}));
     const patch = participantPatch(b);
     if (typeof patch === "string") return bad(c, patch);
-    const [p] = await db.update(participant).set(patch).where(eq(participant.id, c.req.param("id"))).returning();
-    if (!p) return c.json({ error: "Not found" }, 404);
+    const [cur] = await db.select().from(participant).where(eq(participant.id, c.req.param("id")));
+    if (!cur) return c.json({ error: "Not found" }, 404);
+    const [col] = await db.select().from(collection).where(eq(collection.id, cur.collectionId));
+    if (!rangeOk(col, { ...cur, ...patch })) return bad(c, "Start month must be before end month");
+    const [p] = await db.update(participant).set(patch).where(eq(participant.id, cur.id)).returning();
     await audit(c, "update", "participant", p.id, b);
     return c.json(await participantRow(p));
   });

@@ -58,19 +58,28 @@ function toDataUrl(bytes: ArrayBuffer, mime: string): string {
 export function makeReadReceipt(ai: AiRunner, model: string) {
   return async (bytes: ArrayBuffer, mime: string): Promise<ReceiptReading | null> => {
     if (mime === "application/pdf") return null; // vision models take images only
+    const input = {
+      messages: [
+        {
+          role: "user",
+          content: [
+            { type: "text", text: PROMPT },
+            { type: "image_url", image_url: { url: toDataUrl(bytes, mime) } },
+          ],
+        },
+      ],
+      max_tokens: 300,
+    };
     try {
-      const out = (await ai.run(model, {
-        messages: [
-          {
-            role: "user",
-            content: [
-              { type: "text", text: PROMPT },
-              { type: "image_url", image_url: { url: toDataUrl(bytes, mime) } },
-            ],
-          },
-        ],
-        max_tokens: 300,
-      })) as { response?: unknown };
+      let out: { response?: unknown };
+      try {
+        out = (await ai.run(model, input)) as { response?: unknown };
+      } catch (e) {
+        // Some Workers AI models (e.g. Llama 3.2 Vision) need their licence accepted once.
+        if (!/agree/i.test(String((e as Error)?.message))) throw e;
+        await ai.run(model, { prompt: "agree" });
+        out = (await ai.run(model, input)) as { response?: unknown };
+      }
       const text = typeof out?.response === "string" ? out.response : JSON.stringify(out?.response ?? "");
       return parseReading(text);
     } catch (e) {

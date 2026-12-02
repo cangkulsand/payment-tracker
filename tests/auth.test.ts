@@ -63,4 +63,18 @@ describe("Better Auth", () => {
     const { auth } = await setup();
     expect(await sessionGetter(auth)(new Request("http://localhost:5173/api/me"))).toBeNull();
   });
+  it("a member cannot make themselves admin", async () => {
+    const { db, auth } = await setup();
+    await auth.api.createUser({ body: { email: "m@example.test", name: "M", password: "member-pass-1", role: "user" } });
+    const cookie = (await signIn(auth, "m@example.test", "member-pass-1")).headers.get("set-cookie")!;
+    await auth.handler(
+      new Request("http://localhost:5173/api/auth/update-user", {
+        method: "POST",
+        headers: { "content-type": "application/json", origin: "http://localhost:5173", cookie },
+        body: JSON.stringify({ role: "admin", name: "M2" }),
+      }),
+    );
+    const [u] = await db.select().from(user).where(eq(user.email, "m@example.test"));
+    expect(u.role).toBe("user");
+  });
 });

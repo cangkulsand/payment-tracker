@@ -164,6 +164,11 @@ describe("participants", () => {
     expect(res.status).toBe(200);
     expect((await json<ParticipantRowDto>(res)).balance.totalOwedSen).toBe(31000 - 2000 - 500);
   });
+  it("refuses a start month after the end month", async () => {
+    const res = await send("PATCH", `/api/admin/participants/${seed.participantIds.Syafiqah}`, { startMonth: "2026-05" });
+    expect(res.status).toBe(400);
+    expect(await res.json()).toEqual({ error: "Start month must be before end month" });
+  });
   it("add a participant without a login", async () => {
     const res = await send("POST", `/api/admin/collections/${seed.collectionId}/participants`, { displayName: "Baby" });
     expect(res.status).toBe(201);

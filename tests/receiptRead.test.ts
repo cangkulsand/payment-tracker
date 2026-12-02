@@ -57,4 +57,22 @@ describe("makeReadReceipt", () => {
     expect(r?.amountSen).toBe(1000);
     expect(r?.referenceNo).toBe("X9");
   });
+  it("accepts the model licence once when asked, then retries", async () => {
+    const calls: unknown[] = [];
+    let agreed = false;
+    const ai = {
+      run: async (_m: string, input: Record<string, unknown>) => {
+        calls.push(input);
+        if (input.prompt === "agree") {
+          agreed = true;
+          return { response: "ok" };
+        }
+        if (!agreed) throw new Error("5016: Prior to using this model, you must submit the prompt 'agree'");
+        return { response: '{"amount":"10.00"}' };
+      },
+    };
+    const r = await makeReadReceipt(ai, "m")(png, "image/png");
+    expect(r?.amountSen).toBe(1000);
+    expect(calls).toHaveLength(3);
+  });
 });
