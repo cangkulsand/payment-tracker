@@ -10,7 +10,8 @@
     "preview": "vite preview",
     "test": "vitest run",
     "cf-typegen": "wrangler types",
-    "deploy": "npm run build && wrangler deploy"
+    "deploy": "npm run build && wrangler deploy",
+    "dev:local": "concurrently -k -n api,web \"tsx scripts/dev-local.ts\" \"vite --mode offline --port 5173 --strictPort\""
   },
   "dependencies": {
     "@neondatabase/serverless": "^1.2.2",
@@ -31,12 +32,14 @@
     "@cloudflare/vite-plugin": "^1.70.2",
     "@electric-sql/pglite": "^0.6.1",
     "@eslint/js": "^10.0.1",
+    "@hono/node-server": "^2.1.11",
     "@tailwindcss/postcss": "^4.3.3",
     "@tailwindcss/vite": "^4.3.3",
     "@types/node": "^26.4.1",
     "@types/react": "^19.0.12",
     "@types/react-dom": "^19.0.4",
     "@vitejs/plugin-react": "^5.2.0",
+    "concurrently": "^10.1.0",
     "drizzle-kit": "^0.31.11",
     "eslint": "^10.10.0",
     "eslint-plugin-react-hooks": "^7.1.1",
