@@ -10,10 +10,10 @@
   },
   // Neon Postgres through Hyperdrive (Neon's advice for Workers). Local dev reads
   // CLOUDFLARE_HYPERDRIVE_LOCAL_CONNECTION_STRING_HYPERDRIVE from .dev.vars / the shell.
-  "hyperdrive": [{ "binding": "HYPERDRIVE", "id": "REPLACE_WITH_HYPERDRIVE_ID" }],
+  "hyperdrive": [{ "binding": "HYPERDRIVE", "id": "69eaa9f103ef48ebaf648c8eff477868" }],
   "ai": { "binding": "AI" },
   "vars": {
-    "BETTER_AUTH_URL": "http://localhost:5173",
+    "BETTER_AUTH_URL": "https://family-days.sharhanarean.workers.dev",
     "AI_MODEL": "@cf/meta/llama-3.2-11b-vision-instruct",
     // Neon Object Storage. Secrets AWS_ACCESS_KEY_ID / AWS_SECRET_ACCESS_KEY go in .dev.vars and `wrangler secret`.
     "S3_BUCKET": "uploads",
