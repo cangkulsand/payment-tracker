@@ -53,6 +53,8 @@ CF_REMOTE=1 npm run dev
 1. `npx wrangler login`
 2. `npx wrangler hyperdrive create family-days-db --connection-string="<DATABASE_URL of the production branch>"`
    and put the id in `wrangler.jsonc` (`hyperdrive[0].id`).
+   Then turn off its query cache, or new users and payments show up late:
+   `npx wrangler hyperdrive update <id> --caching-disabled true`
 3. Check `AWS_ENDPOINT_URL_S3` and `AWS_REGION` in `wrangler.jsonc` match the production branch.
 4. Secrets: `npx wrangler secret put BETTER_AUTH_SECRET`, `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY`
 5. Set `BETTER_AUTH_URL` in `wrangler.jsonc` to your site address (e.g. `https://family-days.<you>.workers.dev`).
