@@ -1,4 +1,4 @@
-import type { ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Link, NavLink, Outlet, useNavigate } from "react-router";
 import type { PaymentDto } from "../../shared/types";
 import { useTheme } from "../context/ThemeContext";
@@ -132,9 +132,7 @@ export default function AppLayout() {
         </Link>
         <div className="flex gap-2">
           <ThemeButton />
-          <Link to="/account" className="btn-ghost size-11 p-0 [&_svg]:size-5" aria-label="My account">
-            <UserCircleIcon />
-          </Link>
+          <UserMenu name={data?.user.name} onLogOut={logOut} />
         </div>
       </header>
 
@@ -149,6 +147,50 @@ export default function AppLayout() {
         ))}
         {isAdmin && <NavItem item={{ ...admin[0], badge: pending?.length }} compact />}
       </nav>
+    </div>
+  );
+}
+
+/** Phone header: user icon opens a small menu (account, log out). */
+function UserMenu({ name, onLogOut }: { name?: string; onLogOut: () => void }) {
+  const [open, setOpen] = useState(false);
+  const box = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!open) return;
+    const close = (e: Event) => {
+      if (e instanceof KeyboardEvent ? e.key === "Escape" : !box.current?.contains(e.target as Node)) setOpen(false);
+    };
+    document.addEventListener("pointerdown", close);
+    document.addEventListener("keydown", close);
+    return () => {
+      document.removeEventListener("pointerdown", close);
+      document.removeEventListener("keydown", close);
+    };
+  }, [open]);
+  const item = "flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-left text-sm font-semibold hover:bg-white/60 dark:hover:bg-white/10 [&_svg]:size-5";
+  return (
+    <div ref={box} className="relative">
+      <button
+        type="button"
+        onClick={() => setOpen((o) => !o)}
+        className="btn-ghost size-11 p-0 [&_svg]:size-5"
+        aria-label="My menu"
+        aria-haspopup="menu"
+        aria-expanded={open}
+      >
+        <UserCircleIcon />
+      </button>
+      {open && (
+        <div role="menu" className="glass absolute right-0 z-50 mt-2 w-56 p-1.5 shadow-lg">
+          {name && <p className="truncate px-3 pt-2 pb-1 text-xs font-semibold opacity-60">{name}</p>}
+          <Link to="/account" role="menuitem" className={item} onClick={() => setOpen(false)}>
+            <UserCircleIcon /> Account &amp; password
+          </Link>
+          <button type="button" role="menuitem" className={item} onClick={() => { setOpen(false); onLogOut(); }}>
+            <LogoutIcon /> Log out
+          </button>
+        </div>
+      )}
     </div>
   );
 }
