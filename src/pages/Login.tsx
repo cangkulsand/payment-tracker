@@ -7,7 +7,7 @@ export default function Login() {
   const { data } = authClient.useSession();
   const nav = useNavigate();
   const from = (useLocation().state as { from?: string } | null)?.from ?? "/";
-  const [email, setEmail] = useState("");
+  const [login, setLogin] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
@@ -18,9 +18,12 @@ export default function Login() {
     e.preventDefault();
     setBusy(true);
     setError("");
-    const { error } = await authClient.signIn.email({ email, password });
+    const id = login.trim();
+    const { error } = id.includes("@")
+      ? await authClient.signIn.email({ email: id, password })
+      : await authClient.signIn.username({ username: id, password });
     setBusy(false);
-    if (error) setError(error.status === 401 ? "Wrong email or password" : (error.message ?? "Could not log in"));
+    if (error) setError(error.status === 401 ? "Wrong username or password" : (error.message ?? "Could not log in"));
     else nav(from, { replace: true });
   }
 
@@ -36,14 +39,16 @@ export default function Login() {
           <h1 className="text-3xl font-extrabold tracking-tight">Family Day</h1>
           <p className="mt-1 text-ink-soft dark:text-mist/70">Log in to see your payments.</p>
         </div>
-        <Field label="Email">
+        <Field label="Username">
           <input
             className="field"
-            type="email"
-            autoComplete="email"
+            autoComplete="username"
+            autoCapitalize="none"
+            autoCorrect="off"
+            spellCheck={false}
             required
-            value={email}
-            onChange={(e) => setEmail(e.target.value)}
+            value={login}
+            onChange={(e) => setLogin(e.target.value)}
           />
         </Field>
         <Field label="Password">

@@ -78,3 +78,50 @@ describe("Better Auth", () => {
     expect(u.role).toBe("user");
   });
 });
+
+describe("usernames", () => {
+  const post = (auth: ReturnType<typeof createAuth>, path: string, body: unknown, cookie?: string) =>
+    auth.handler(
+      new Request(`http://localhost:5173/api/auth${path}`, {
+        method: "POST",
+        headers: { "content-type": "application/json", origin: "http://localhost:5173", ...(cookie ? { cookie } : {}) },
+        body: JSON.stringify(body),
+      }),
+    );
+  async function adminCookie(auth: ReturnType<typeof createAuth>) {
+    return (await signIn(auth, "admin@example.test", "admin-pass-123")).headers.get("set-cookie")!;
+  }
+
+  it("admin adds a member with a username and no email; they log in with the username", async () => {
+    const { db, auth } = await setup();
+    const c = await adminCookie(auth);
+    const res = await post(auth, "/admin/create-user", { name: "Syafiqah", password: "member-pass-1", role: "user", data: { username: "Syafiqah" } }, c);
+    expect(res.status).toBe(200);
+    const [u] = await db.select().from(user).where(eq(user.username, "syafiqah"));
+    expect(u.email).toBe("syafiqah@users.family-day.invalid");
+    expect((await post(auth, "/sign-in/username", { username: "SYAFIQAH", password: "member-pass-1" })).status).toBe(200);
+    expect((await post(auth, "/sign-in/username", { username: "syafiqah", password: "wrong-pass-1" })).status).toBe(401);
+  });
+
+  it("keeps a real email when one is given", async () => {
+    const { db, auth } = await setup();
+    const c = await adminCookie(auth);
+    await post(auth, "/admin/create-user", { name: "A", email: "a@example.test", password: "member-pass-1", data: { username: "aa1" } }, c);
+    const [u] = await db.select().from(user).where(eq(user.username, "aa1"));
+    expect(u.email).toBe("a@example.test");
+  });
+
+  it("refuses a taken or badly formed username", async () => {
+    const { auth } = await setup();
+    const c = await adminCookie(auth);
+    await post(auth, "/admin/create-user", { name: "A", password: "member-pass-1", data: { username: "ali" } }, c);
+    const dup = await post(auth, "/admin/create-user", { name: "B", password: "member-pass-1", data: { username: "ALI" } }, c);
+    expect(dup.status).toBe(400);
+    expect(((await dup.json()) as { message: string }).message).toBe("That username is taken");
+    const bad = await post(auth, "/admin/create-user", { name: "C", password: "member-pass-1", data: { username: "a b" } }, c);
+    expect(bad.status).toBe(400);
+    expect(((await bad.json()) as { message: string }).message).toBe("Username: 3–30 letters, numbers, dot or underscore");
+    const none = await post(auth, "/admin/create-user", { name: "D", password: "member-pass-1" }, c);
+    expect(none.status).toBe(400);
+  });
+});

@@ -7,10 +7,12 @@ import { authClient } from "../../lib/auth-client";
 import { useApi } from "../../lib/useApi";
 import { useRounds } from "../../lib/useRounds";
 
-type U = { id: string; name: string; email: string; role?: string | null; banned?: boolean | null };
+type U = { id: string; name: string; email: string; username?: string | null; role?: string | null; banned?: boolean | null };
+
+const realEmail = (e: string) => (e.endsWith("@users.family-day.invalid") ? "" : e);
 
 function AddUser({ onDone }: { onDone: () => void }) {
-  const [f, setF] = useState({ name: "", email: "", password: "", role: "user" });
+  const [f, setF] = useState({ name: "", username: "", email: "", password: "", role: "user" });
   const [error, setError] = useState("");
   const set = (k: keyof typeof f) => (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) => setF({ ...f, [k]: e.target.value });
 
@@ -19,12 +21,14 @@ function AddUser({ onDone }: { onDone: () => void }) {
     if (f.password.length < 8) return setError("Password needs 8 or more characters");
     const { error } = await authClient.admin.createUser({
       name: f.name,
-      email: f.email,
+      // Email is optional; the server fills in a placeholder when it is blank.
+      email: f.email.trim() as string,
       password: f.password,
       role: f.role as "user" | "admin",
+      data: { username: f.username.trim().toLowerCase() },
     });
     if (error) return setError(error.message ?? "Could not add user");
-    setF({ name: "", email: "", password: "", role: "user" });
+    setF({ name: "", username: "", email: "", password: "", role: "user" });
     setError("");
     onDone();
   }
@@ -36,8 +40,20 @@ function AddUser({ onDone }: { onDone: () => void }) {
         <Field label="Name">
           <input className="field" required value={f.name} onChange={set("name")} />
         </Field>
-        <Field label="Email">
-          <input className="field" type="email" required value={f.email} onChange={set("email")} />
+        <Field label="Username" hint="3–30 letters, numbers, dot or underscore. Used to log in.">
+          <input
+            className="field"
+            required
+            autoCapitalize="none"
+            autoCorrect="off"
+            spellCheck={false}
+            pattern="[A-Za-z0-9_.]{3,30}"
+            value={f.username}
+            onChange={set("username")}
+          />
+        </Field>
+        <Field label="Email (optional)">
+          <input className="field" type="email" value={f.email} onChange={set("email")} />
         </Field>
         <Field label="Temporary password" hint="Tell them to change it after logging in">
           <input className="field" required value={f.password} onChange={set("password")} />
@@ -95,7 +111,10 @@ function UserRow({
             {u.role === "admin" && <span className="ml-2 rounded-full bg-lagoon/15 px-2 py-0.5 text-xs text-lagoon dark:text-seafoam">Admin</span>}
             {u.banned && <span className="ml-2 rounded-full bg-hibiscus/15 px-2 py-0.5 text-xs text-hibiscus">Blocked</span>}
           </div>
-          <div className="text-sm text-ink-soft dark:text-mist/70">{u.email}</div>
+          <div className="text-sm text-ink-soft dark:text-mist/70">
+            {u.username ? `@${u.username}` : "No username"}
+            {realEmail(u.email) && ` · ${realEmail(u.email)}`}
+          </div>
         </div>
         <label className="text-sm">
           <span className="sr-only">Member in this round</span>

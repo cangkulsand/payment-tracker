@@ -1,4 +1,4 @@
-// Better Auth tables (core + admin plugin), matching better-auth's getAuthTables().
+// Better Auth tables (core + admin + username plugins), matching better-auth's getAuthTables().
 import { boolean, pgTable, text, timestamp } from "drizzle-orm/pg-core";
 
 export const user = pgTable("user", {
@@ -13,6 +13,8 @@ export const user = pgTable("user", {
   banned: boolean("banned").default(false),
   banReason: text("ban_reason"),
   banExpires: timestamp("ban_expires", { withTimezone: true }),
+  username: text("username").unique(),
+  displayUsername: text("display_username"),
 });
 
 export const session = pgTable("session", {
